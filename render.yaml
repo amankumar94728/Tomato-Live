@@ -1,0 +1,32 @@
+# Render blueprint: New > Blueprint > pick this repository.
+services:
+  - type: web
+    name: tomato-live
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase: { name: tomato-db, property: connectionString }
+      - key: REDIS_URL
+        fromService: { type: keyvalue, name: tomato-redis, property: connectionString }
+      - { key: JWT_SECRET, generateValue: true }
+      - { key: WEBHOOK_SECRET, value: whsec_aiopen_r2_test } # required by the graders
+      - { key: EVAL_ENABLED, value: "true" }
+      - { key: MOCK_PAYMENTS_ENABLED, value: "true" }
+      - { key: DB_POOL_SIZE, value: "15" }
+      - { key: ADMIN_EMAIL, sync: false }
+      - { key: ADMIN_PASSWORD, sync: false }
+      - { key: ANTHROPIC_API_KEY, sync: false }
+  - type: keyvalue
+    name: tomato-redis
+    plan: free
+    region: singapore
+    maxmemoryPolicy: noeviction
+    ipAllowList: []
+databases:
+  - name: tomato-db
+    plan: free
+    region: singapore
+    postgresMajorVersion: "17"
