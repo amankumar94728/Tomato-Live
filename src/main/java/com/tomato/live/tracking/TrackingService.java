@@ -20,10 +20,12 @@ public class TrackingService {
 
     public record RiderPosition(UUID id, String name, Double lat, Double lng, Instant updatedAt, boolean online) {}
 
-    /** The full tracking state. Every SSE event carries one, so a client never has to merge partial updates. */
+    /** The full tracking state. Every SSE event carries one, so a client never has to merge partial updates.
+     *  riderId, latitude, longitude and eta (minutes) repeat the nested values for clients that want a flat payload. */
     public record View(UUID orderId, OrderStatus status, PaymentStatus paymentStatus, int version, RiderPosition rider,
                        Geo.Point pickup, Geo.Point drop, Integer etaSeconds, Integer etaMinutes, Instant etaAt,
-                       Instant promisedAt, boolean late, Instant at) {}
+                       Instant promisedAt, boolean late, Instant at,
+                       UUID riderId, Double latitude, Double longitude, Integer eta) {}
 
     private final OrderRepository orders;
     private final RiderLocationStore locations;
@@ -69,7 +71,9 @@ public class TrackingService {
         };
         RiderPosition rider = o.riderId() == null ? null : new RiderPosition(o.riderId(), c.riderName(), p == null ? null : p.lat(),
                 p == null ? null : p.lng(), p == null ? null : p.updatedAt(), p != null && p.online());
+        Integer minutes = seconds == null ? null : (int) Math.ceil(seconds / 60.0);
         return new View(o.id(), o.status(), o.paymentStatus(), o.version(), rider, o.pickup(), o.drop(), seconds,
-                seconds == null ? null : (int) Math.ceil(seconds / 60.0), etaAt, o.promisedAt(), late, now);
+                minutes, etaAt, o.promisedAt(), late, now,
+                o.riderId(), p == null ? null : p.lat(), p == null ? null : p.lng(), minutes);
     }
 }

@@ -53,6 +53,10 @@ class TrackingAndSupportTest extends ApiTest {
         await("location event", () -> events.stream().skip(before).anyMatch(e -> e.name().equals("location")));
         var half = events.stream().skip(before).filter(e -> e.name().equals("location")).findFirst().orElseThrow().data();
         assertThat(half.path("rider").path("lat").asDouble()).isEqualTo(w.lat() + 0.005);
+        assertThat(half.path("rider_id").asText()).isEqualTo(rider.id());
+        assertThat(half.path("latitude").asDouble()).isEqualTo(w.lat() + 0.005);
+        assertThat(half.path("longitude").asDouble()).isEqualTo(w.lng() + 0.005);
+        assertThat(half.path("eta").asInt()).isPositive().isEqualTo(half.path("eta_minutes").asInt());
         int etaHalf = half.path("eta_seconds").asInt();
         assertThat(etaHalf).isBetween(60, 400); // 0.8 km left
         ping(rider, w.lat() + 0.0099, w.lng() + 0.0099);

@@ -131,8 +131,10 @@ Prices come from the restaurant's menu. Only while `EVAL_ENABLED` is on, items t
 
 ```
 event:location
-data:{"order_id":"...","status":"PICKED_UP","rider":{"name":"Asha","lat":12.97,"lng":77.59,"online":true},"eta_seconds":412,"eta_minutes":7,"late":false}
+data:{"order_id":"...","status":"PICKED_UP","rider":{"name":"Asha","lat":12.97,"lng":77.59,"online":true},"eta_seconds":412,"eta_minutes":7,"late":false,"rider_id":"...","latitude":12.97,"longitude":77.59,"eta":7}
 ```
+
+`rider_id`, `latitude`, `longitude` and `eta` (minutes) repeat the nested values for clients that prefer a flat payload.
 
 Pings travel through Redis pub/sub, so the rider and the customer may be connected to different instances. A refresh every 10 seconds keeps the ETA moving and repairs any missed message.
 

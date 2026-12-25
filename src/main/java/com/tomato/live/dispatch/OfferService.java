@@ -55,11 +55,13 @@ public class OfferService {
             if (order.status() != OrderStatus.READY || order.riderId() != null) {
                 throw ApiException.conflict("ORDER_UNAVAILABLE", "This order is no longer available");
             }
+            // Conditional on its own as well: assigns only while the order is still READY and has no rider.
+            int assigned = db.sql("update orders set rider_id = ?, assigned_at = clock_timestamp(), version = version + 1 where id = ? and status = 'READY' and rider_id is null")
+                    .params(rider.id(), order.id()).update();
+            if (assigned != 1) throw ApiException.conflict("ORDER_UNAVAILABLE", "This order is no longer available");
             db.sql("update offers set status = 'ACCEPTED', responded_at = clock_timestamp() where id = ?").param(offerId).update();
             // The slot was reserved when the offer was made, so accepting can never exceed capacity.
             db.sql("update riders set reserved = reserved - 1, active_load = active_load + 1 where id = ?").param(rider.id()).update();
-            db.sql("update orders set rider_id = ?, assigned_at = clock_timestamp(), version = version + 1 where id = ? and rider_id is null")
-                    .params(rider.id(), order.id()).update();
             orders.record(order.id(), rider.id(), "ASSIGNED", rider, null);
             return new Accepted(offerId, order.id(), rider.id(), "ACCEPTED", order.status());
         });
