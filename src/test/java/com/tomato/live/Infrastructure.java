@@ -41,6 +41,7 @@ final class Infrastructure {
             p.put("tomato.admin-password", "admin-password");
             p.put("tomato.eval-enabled", "true");
             p.put("tomato.mock-payments-enabled", "true");
+            p.put("tomato.demo-data-enabled", "true");
             return p;
         } catch (IOException e) {
             throw new IllegalStateException("Could not start embedded Postgres/Redis", e);

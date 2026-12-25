@@ -45,6 +45,8 @@ tomato:
   # Test hooks. Never enable on a real production deployment.
   eval-enabled: ${EVAL_ENABLED:false}
   mock-payments-enabled: ${MOCK_PAYMENTS_ENABLED:false}
+  # Sample restaurants and public demo sign-ins for the website.
+  demo-data-enabled: ${DEMO_DATA_ENABLED:false}
   rate-limit-enabled: ${RATE_LIMIT_ENABLED:true}
   dispatch:
     workers: ${DISPATCH_WORKERS:4}

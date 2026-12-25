@@ -40,7 +40,7 @@ class ClaudeSupportTest {
         });
         server.start();
         var ai = new TomatoProperties.Ai("test-key", "claude-opus-5-6", Duration.ofSeconds(5), "http://127.0.0.1:" + server.getAddress().getPort());
-        claude = new ClaudeSupport(new TomatoProperties(null, null, null, null, null, null, false, false, false, null, ai), json);
+        claude = new ClaudeSupport(new TomatoProperties(null, null, null, null, null, null, false, false, false, false, null, ai), json);
     }
 
     @AfterEach

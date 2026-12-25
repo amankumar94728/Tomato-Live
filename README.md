@@ -4,7 +4,9 @@ Order dispatch and live tracking backend for a food delivery city: 50,000 orders
 
 Java 17, Spring Boot, PostgreSQL, Redis. One deployable, clear modules.
 
-![Following an order live](docs/delivery.png)
+![The storefront](docs/storefront.png)
+
+![Following an order live](docs/tracking.png)
 
 ![Operations view during a simulation](docs/operations.png)
 
@@ -18,7 +20,8 @@ No Docker or database needed. This starts embedded PostgreSQL and Redis and thro
 
 | | |
 |---|---|
-| Console | http://localhost:8080 |
+| Website | http://localhost:8080 |
+| Live demo and operations | http://localhost:8080/console.html |
 | API docs | http://localhost:8080/docs |
 | Admin | `admin@tomato.local` / `admin-password` |
 
@@ -31,6 +34,19 @@ With Docker: `docker compose up --build`.
 ```
 
 The simulator judges the server only by its HTTP answers, and tries to steal every offer with a second rider. It exits with status 1 on any double assignment, over-capacity rider or failed request.
+
+## The website
+
+Plain HTML, CSS and JavaScript modules in `src/main/resources/static`, served by the same app. It uses only the public API, and there is no build step.
+
+| Account | What it can do |
+|---|---|
+| Customer | Search, cart, checkout with a map pin, live tracking, support chat, order history |
+| Restaurant | Kitchen board from new to collected, menu editor, sales of the day |
+| Rider | Go online, 30 second offers, pick up and deliver, by GPS or in practice mode |
+| Admin | Operations dashboard |
+
+With `DEMO_DATA_ENABLED=true` there are six sample restaurants, and the sign-in page opens a shared demo customer, restaurant or rider with one click. Orders at a sample restaurant can be played to the end with "Play the delivery", which acts as the kitchen and a rider through the same API.
 
 ## How it fits together
 
@@ -62,7 +78,7 @@ The simulator judges the server only by its HTTP answers, and tries to steal eve
 | `tracking` | SSE gateway, ETA |
 | `support` | Assistant, its tools, grounding check, delay classification |
 | `ops` | Admin dashboard API |
-| `eval` | Test hooks |
+| `eval` | Test hooks, sample data |
 | `simulator` | Load simulator |
 
 PostgreSQL is the source of truth. Redis holds only what can be rebuilt within seconds: live positions, rate-limit counters and pub/sub.
@@ -174,6 +190,7 @@ Forged, tampered or older than 5 minutes: 401. A repeated event id: 200 with `du
 | `WEBHOOK_SECRET` | Required. `whsec_aiopen_r2_test` for the evaluation |
 | `EVAL_ENABLED` | `true` opens `/api/eval/actors`. Leave off in production |
 | `MOCK_PAYMENTS_ENABLED` | `true` lets customers pay with the mock provider |
+| `DEMO_DATA_ENABLED` | `true` adds sample restaurants and demo accounts with a public password. Never an admin |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Creates the admin at startup |
 | `ANTHROPIC_API_KEY` | Optional. Turns on Claude for support answers |
 | `ANTHROPIC_MODEL` | Default `claude-opus-5-6` |

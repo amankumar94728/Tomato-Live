@@ -1,65 +1,22 @@
+import { api, el, followOrder, session, sleep, saveSession } from './site/common.js';
+import { ICONS, addTiles, glide, icon, marker, metersBetween, stepToward, svg } from './site/map.js';
+
 const $ = (id) => document.getElementById(id);
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
-async function api(method, path, token, body, headers = {}) {
-  const res = await fetch(path, {
-    method,
-    headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...(token ? { Authorization: `Bearer ${token}` } : {}), ...headers },
-    body: body && JSON.stringify(body),
-  });
-  const data = await res.json().catch(() => null);
-  if (!res.ok) throw Object.assign(new Error(data?.error?.message ?? `Request failed (${res.status})`), { status: res.status, code: data?.error?.code });
-  return data;
-}
-
-function el(tag, props = {}, ...children) {
-  const node = Object.assign(document.createElement(tag), props);
-  node.append(...children.filter((c) => c != null));
-  return node;
-}
 
 // --- map --------------------------------------------------------------------
 
 const map = L.map('map', { zoomControl: false }).setView([12.9716, 77.5946], 13);
 L.control.zoom({ position: 'bottomright' }).addTo(map);
-L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap contributors' }).addTo(map);
+addTiles(map);
 const deliveryLayer = L.layerGroup().addTo(map);
 const opsLayer = L.layerGroup();
 
-const svg = (body, size) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
-const ICONS = {
-  house: '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',
-  pot: '<path d="M5 10h14v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM2 12h3M19 12h3M4 7h16M10 4h4"/>',
-  scooter: '<circle cx="6" cy="17" r="2.500"/><circle cx="18" cy="17" r="2.500"/><path d="M8.500 17H13l2.500-6H18M14 5h3l1.500 9.500M3.500 14c0-2.500 2-4 4-4H12"/>',
-  card: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h3"/>',
-};
 document.querySelectorAll('[data-icon]').forEach((n) => { n.innerHTML = svg(ICONS[n.dataset.icon], 22); });
-
-/** html must be a constant from this file. Anything from the server goes in the label, which is set as text. */
-const icon = (kind, html = '') => L.divIcon({ className: '', html: `<div class="pin ${kind}">${html}</div>`, iconSize: [0, 0] });
-const marker = (layer, p, ico, label) => L.marker([p.lat, p.lng], { icon: ico, alt: label })
-  .bindTooltip(el('span', { textContent: label }), { direction: 'top', offset: [0, -20] }).addTo(layer);
 
 /** Fits points into the part of the map the cards do not cover. */
 function frame(points, maxZoom = 14) {
   const wide = innerWidth > 760, side = innerWidth > 1100;
   map.fitBounds(points.map((p) => [p.lat, p.lng]), { paddingTopLeft: [wide ? 450 : 50, 50], paddingBottomRight: [side ? 390 : 50, 60], maxZoom });
-}
-
-/** Slides a rider to a new position, except while the map itself is zooming. */
-let zooming = false;
-map.on('zoomstart', () => { zooming = true; document.querySelectorAll('.glide').forEach((n) => n.classList.remove('glide')); });
-map.on('zoomend', () => { zooming = false; });
-function glide(m, p) {
-  if (!zooming) m.getElement()?.classList.add('glide');
-  m.setLatLng([p.lat, p.lng]);
-}
-
-const metersBetween = (a, b) => map.distance([a.lat, a.lng], [b.lat, b.lng]);
-function stepToward(a, b, meters) {
-  const d = metersBetween(a, b);
-  if (d <= meters) return { ...b };
-  return { lat: a.lat + ((b.lat - a.lat) * meters) / d, lng: a.lng + ((b.lng - a.lng) * meters) / d };
 }
 
 // --- delivery demo ----------------------------------------------------------
@@ -113,31 +70,7 @@ function drawRun() {
   $('live-note').textContent = '';
 }
 
-/** Reads the SSE stream with fetch, so the token stays in a header. Reconnects until the order is over. */
-async function follow(r) {
-  while (run === r && !['DELIVERED', 'CANCELLED'].includes(r.view?.status)) {
-    try {
-      const res = await fetch(`/api/orders/${r.order.id}/track`, { headers: { Authorization: `Bearer ${r.customer.token}` }, signal: r.abort.signal });
-      if (!res.ok) throw new Error('stream refused');
-      const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
-      let buffer = '';
-      for (;;) {
-        const { value, done } = await reader.read();
-        if (done) break;
-        buffer += value;
-        const events = buffer.split('\n\n');
-        buffer = events.pop();
-        for (const event of events) {
-          const data = event.split('\n').filter((l) => l.startsWith('data:')).map((l) => l.slice(5)).join('\n');
-          if (data && run === r) onTrack(r, JSON.parse(data), event.match(/^event:(.*)$/m)?.[1].trim());
-        }
-      }
-    } catch {
-      if (r.abort.signal.aborted) return;
-    }
-    await sleep(1000);
-  }
-}
+const follow = (r) => followOrder(r.order.id, r.customer.token, r.abort.signal, (view, event) => { if (run === r) onTrack(r, view, event); });
 
 const LOG = {
   PLACED: ['Order placed', 'Saved once, even if the request is repeated'],
@@ -336,7 +269,7 @@ document.querySelectorAll('[data-q]').forEach((b) => { b.onclick = () => ask(b.d
 
 // --- operations -------------------------------------------------------------
 
-let admin = null, opsTimer = null, fitted = false;
+let admin = session()?.role === 'ADMIN' ? session().token : null, opsTimer = null, fitted = false;
 const REASONS = {
   RESTAURANT_SLOW_TO_ACCEPT: 'Restaurant slow to accept', KITCHEN_DELAY: 'Kitchen delay', NO_RIDER_AVAILABLE: 'No rider available', RIDER_DECLINES: 'Riders declined',
   RIDER_LATE_TO_PICKUP: 'Rider late to pickup', RIDER_OFFLINE: 'Rider offline', SLOW_TRANSIT: 'Slow trip', LONG_ROUTE: 'Longer route than planned',
@@ -346,9 +279,10 @@ $('login').onsubmit = async (e) => {
   e.preventDefault();
   $('login-note').textContent = '';
   try {
-    const session = await api('POST', '/api/auth/login', null, Object.fromEntries(new FormData(e.target)));
-    if (session.role !== 'ADMIN') throw new Error('This account is not an admin.');
-    admin = session.token;
+    const account = await api('POST', '/api/auth/login', null, Object.fromEntries(new FormData(e.target)));
+    if (account.role !== 'ADMIN') throw new Error('This account is not an admin.');
+    saveSession({ ...account, name: 'Admin' });
+    admin = account.token;
     e.target.reset();
     refreshOps();
   } catch (err) {
@@ -366,7 +300,7 @@ async function refreshOps() {
     drawOps(s, late, riders, orders, latest);
     $('ops-note').textContent = '';
   } catch (e) {
-    if (e.status === 401) { admin = null; $('login').hidden = false; $('board').hidden = $('lists').hidden = true; return; }
+    if (e.status === 401) { admin = null; saveSession(null); $('login').hidden = false; $('board').hidden = $('lists').hidden = true; return; }
     $('ops-note').textContent = `${e.message}. Trying again.`;
   }
   opsTimer = setTimeout(refreshOps, 3000);
@@ -417,3 +351,5 @@ document.querySelectorAll('[data-view]').forEach((b) => {
     if (ops) { fitted = false; refreshOps(); }
   };
 });
+
+if (location.hash === '#ops') document.querySelector('[data-view=ops]').click();
