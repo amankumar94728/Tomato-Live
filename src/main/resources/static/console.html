@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live console | Tomato Live</title>
+<meta name="description" content="Order dispatch and live delivery tracking">
+<meta name="theme-color" content="#c9311a">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preload" href="vendor/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="/"><img src="favicon.svg" alt="" width="28" height="28"><span>Tomato Live</span></a>
+  <nav aria-label="Views">
+    <button type="button" data-view="delivery" aria-pressed="true">Delivery</button>
+    <button type="button" data-view="ops" aria-pressed="false">Operations</button>
+    <a href="/docs">API docs</a>
+    <a href="/">Order food</a>
+  </nav>
+</header>
+
+<main>
+  <div id="map" role="region" aria-label="Map"></div>
+
+  <section id="delivery" class="view">
+    <div id="start" class="card">
+      <div class="hero">
+        <h1>Follow one order from kitchen to doorstep</h1>
+        <p>Every step on this page is a real call to the public API.</p>
+      </div>
+      <div class="body">
+        <ol class="plan">
+          <li><i data-icon="card"></i><div><b>The customer pays</b><span>A signed webhook confirms the payment before the kitchen can start.</span></div></li>
+          <li><i data-icon="scooter"></i><div><b>The nearest rider is asked</b><span>They have 30 seconds to accept, then the next rider gets the offer.</span></div></li>
+          <li><i data-icon="house"></i><div><b>The customer watches</b><span>Position, status and arrival time stream in live.</span></div></li>
+        </ol>
+        <button type="button" class="primary wide" id="auto">Run a delivery</button>
+        <button type="button" class="wide" id="manual">Do each step myself</button>
+        <p id="start-note" class="note" role="status"></p>
+      </div>
+    </div>
+
+    <div id="live" class="card" hidden>
+      <div class="hero" id="hero">
+        <p id="order-line" class="order-line"></p>
+        <strong id="eta" class="eta"></strong>
+        <p id="headline" aria-live="polite"></p>
+        <ol id="stages" class="stages" aria-label="Order progress"></ol>
+      </div>
+      <div class="body">
+        <div id="roles" class="roles"></div>
+        <p id="live-note" class="note error" role="alert"></p>
+        <h2>Support</h2>
+        <div id="chat" class="chat" aria-live="polite"></div>
+        <div class="chips">
+          <button type="button" data-q="Where is my order?">Where is my order?</button>
+          <button type="button" data-q="Why is it late?">Why is it late?</button>
+        </div>
+        <form id="ask" class="ask">
+          <label class="sr" for="question">Ask about this order</label>
+          <input id="question" maxlength="300" placeholder="Ask about this order" autocomplete="off">
+          <button type="submit">Send</button>
+        </form>
+        <button type="button" id="again" class="wide">Start another order</button>
+      </div>
+    </div>
+
+    <aside id="activity" class="card side" hidden>
+      <div class="body">
+        <h2>Activity</h2>
+        <ol id="log" class="log"></ol>
+      </div>
+    </aside>
+  </section>
+
+  <section id="ops" class="view" hidden>
+    <form id="login" class="card">
+      <div class="hero"><h1>Operations</h1><p>Live orders, riders and delays across the city.</p></div>
+      <div class="body">
+        <label>Email<input name="email" type="email" autocomplete="username" required></label>
+        <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+        <button class="primary wide" type="submit">Sign in</button>
+        <p id="login-note" class="note error" role="alert"></p>
+      </div>
+    </form>
+    <div id="board" class="card" hidden>
+      <div class="hero"><dl id="tiles" class="tiles"></dl></div>
+      <div class="body">
+        <h2>Orders by stage</h2>
+        <dl id="pipeline" class="bars"></dl>
+        <h2>Dispatch checks</h2>
+        <ul id="checks" class="checks"></ul>
+        <p class="note">On the map, each number is how many orders a rider holds. Red rings are orders waiting for a rider.</p>
+        <p id="ops-note" class="note error" role="alert"></p>
+      </div>
+    </div>
+    <aside id="lists" class="card side" hidden>
+      <div class="body">
+        <h2>Running late</h2>
+        <div id="late"></div>
+        <h2>Latest orders</h2>
+        <div id="latest"></div>
+      </div>
+    </aside>
+  </section>
+</main>
+<script src="vendor/leaflet.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

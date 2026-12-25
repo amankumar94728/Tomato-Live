@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @Tag(name = "Test hooks")
 public class MetaController {
-    public record Meta(boolean evalEnabled, boolean mockPaymentsEnabled, boolean aiEnabled, long offerTtlSeconds) {}
+    public record Meta(boolean evalEnabled, boolean mockPaymentsEnabled, boolean demoDataEnabled, boolean aiEnabled, long offerTtlSeconds) {}
     private final TomatoProperties props;
 
     public MetaController(TomatoProperties props) { this.props = props; }
@@ -19,7 +19,7 @@ public class MetaController {
     @SecurityRequirements
     @Operation(summary = "Which optional features this deployment has switched on")
     public Meta meta() {
-        return new Meta(props.evalEnabled(), props.mockPaymentsEnabled(), props.ai().apiKey() != null && !props.ai().apiKey().isBlank(),
+        return new Meta(props.evalEnabled(), props.mockPaymentsEnabled(), props.demoDataEnabled(), props.ai().apiKey() != null && !props.ai().apiKey().isBlank(),
                 props.dispatch().offerTtl().toSeconds());
     }
 }

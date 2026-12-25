@@ -14,6 +14,7 @@ services:
       ADMIN_PASSWORD: admin-password
       EVAL_ENABLED: "true"
       MOCK_PAYMENTS_ENABLED: "true"
+      DEMO_DATA_ENABLED: "true"
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
     depends_on:
       postgres: { condition: service_healthy }

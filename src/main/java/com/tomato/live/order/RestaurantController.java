@@ -13,6 +13,7 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -33,6 +34,10 @@ public class RestaurantController {
 
     public RestaurantController(OrderService service) { this.service = service; }
 
+    @GetMapping
+    @Operation(summary = "Restaurants that take orders")
+    public List<OrderService.Listing> list() { return service.listings(); }
+
     @GetMapping("/{id}")
     @Operation(summary = "A restaurant and its menu")
     public RestaurantView get(@PathVariable UUID id) { return new RestaurantView(service.restaurant(id), service.menu(id)); }
@@ -43,4 +48,9 @@ public class RestaurantController {
     public OrderService.MenuItem add(Actor actor, @Valid @RequestBody NewItem item) {
         return service.addMenuItem(actor, item.name(), item.price());
     }
+
+    @DeleteMapping("/menu/{itemId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Remove an item from my menu (restaurant)")
+    public void remove(Actor actor, @PathVariable UUID itemId) { service.removeMenuItem(actor, itemId); }
 }

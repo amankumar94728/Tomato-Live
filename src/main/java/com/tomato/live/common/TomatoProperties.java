@@ -20,6 +20,7 @@ public record TomatoProperties(
         boolean evalEnabled,
         boolean mockPaymentsEnabled,
         boolean rateLimitEnabled,
+        boolean demoDataEnabled,
         @Valid @NotNull Dispatch dispatch,
         @Valid @NotNull Ai ai) {
 

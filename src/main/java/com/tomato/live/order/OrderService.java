@@ -26,6 +26,9 @@ public class OrderService {
     public record Restaurant(UUID id, String name, double lat, double lng, int prepMinutes) {}
     public record MenuItem(UUID id, String name, BigDecimal price) {}
 
+    /** One card on the storefront. */
+    public record Listing(UUID id, String name, double lat, double lng, int prepMinutes, BigDecimal fromPrice, List<String> dishes, boolean demo) {}
+
     private static final BigDecimal EVAL_FLAT_PRICE = new BigDecimal("100.00");
 
     private final JdbcClient db;
@@ -41,6 +44,18 @@ public class OrderService {
     public Restaurant restaurant(UUID id) {
         return db.sql("select id, name, lat, lng, prep_minutes from restaurants where id = ?").param(id)
                 .query(Restaurant.class).optional().orElseThrow(() -> ApiException.notFound("Restaurant"));
+    }
+
+    /** Restaurants with a menu and a real account. Actors made by the test hooks have no email and stay hidden. */
+    public List<Listing> listings() {
+        return db.sql("""
+                select r.id, r.name, r.lat, r.lng, r.prep_minutes, min(m.price) as from_price,
+                       array_agg(m.name order by m.price desc) as dishes, u.email like '%@demo.tomato.local' as demo
+                from restaurants r join users u on u.id = r.id join menu_items m on m.restaurant_id = r.id
+                where u.email is not null group by r.id, u.id order by u.created_at, r.name limit 200""")
+                .query((rs, n) -> new Listing(rs.getObject("id", UUID.class), rs.getString("name"), rs.getDouble("lat"), rs.getDouble("lng"),
+                        rs.getInt("prep_minutes"), rs.getBigDecimal("from_price"), List.of((String[]) rs.getArray("dishes").getArray()), rs.getBoolean("demo")))
+                .list();
     }
 
     public List<MenuItem> menu(UUID restaurantId) {
@@ -190,6 +205,14 @@ public class OrderService {
                 on conflict (restaurant_id, lower(name)) do update set price = excluded.price
                 returning id, name, price""")
                 .params(UUID.randomUUID(), actor.id(), name.trim(), price).query(MenuItem.class).single();
+    }
+
+    /** Past orders keep their own copy of the item, so removing it from the menu does not change them. */
+    @Transactional
+    public void removeMenuItem(Actor actor, UUID itemId) {
+        actor.require(Role.RESTAURANT);
+        int removed = db.sql("delete from menu_items where id = ? and restaurant_id = ?").params(itemId, actor.id()).update();
+        if (removed == 0) throw ApiException.notFound("Menu item");
     }
 
     private static String timestampColumn(OrderStatus status) {
