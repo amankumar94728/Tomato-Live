@@ -8,7 +8,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.context.SmartLifecycle;
 import org.springframework.stereotype.Component;
 
-/** Background threads that drain the queue. HTTP requests never dispatch anything themselves. */
 @Component
 public class DispatchWorker implements SmartLifecycle {
     private static final Logger log = LoggerFactory.getLogger(DispatchWorker.class);
@@ -41,7 +40,7 @@ public class DispatchWorker implements SmartLifecycle {
                 if (!dispatcher.processNext()) queue.awaitWork(config.pollInterval());
             } catch (InterruptedException e) {
                 return;
-            } catch (RuntimeException e) { // database or Redis briefly unavailable
+            } catch (RuntimeException e) {
                 log.warn("Dispatch worker error: {}", e.getMessage());
                 try {
                     Thread.sleep(1000);
@@ -57,7 +56,7 @@ public class DispatchWorker implements SmartLifecycle {
         running = false;
         for (Thread thread : threads) {
             try {
-                thread.join(5000); // let the current job commit
+                thread.join(5000);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
             }

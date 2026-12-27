@@ -7,7 +7,6 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import redis.embedded.RedisServer;
 
-/** Real Postgres and Redis processes on random ports, shared by the tests and by {@link LocalApp}. */
 final class Infrastructure {
     static final String WEBHOOK_SECRET = "whsec_aiopen_r2_test";
 
@@ -27,7 +26,6 @@ final class Infrastructure {
                     redis.stop();
                     postgres.close();
                 } catch (IOException ignored) {
-                    // shutting down anyway
                 }
             }));
             Map<String, String> p = new LinkedHashMap<>();

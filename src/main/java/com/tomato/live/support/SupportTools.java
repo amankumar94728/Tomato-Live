@@ -13,10 +13,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-/**
- * The only way the assistant can learn anything about an order. One instance per question, bound to the
- * caller: whatever the question says, these tools can only read orders the caller may see.
- */
 class SupportTools {
     record OrderFacts(UUID orderId, OrderStatus status, PaymentStatus paymentStatus, boolean riderAssigned, String riderName,
                       Integer etaMinutes, Instant promisedAt, boolean late, Instant deliveredAt) {}
@@ -26,7 +22,6 @@ class SupportTools {
     private static final NotFound NOT_FOUND = new NotFound("No such order for this user");
 
     final List<String> calls = new ArrayList<>();
-    /** The latest facts read, which is what the final answer is checked against. */
     OrderFacts facts;
     DelayAnalyzer.Diagnosis diagnosis;
 
@@ -76,7 +71,7 @@ class SupportTools {
         try {
             return service.view(actor, UUID.fromString(orderId.trim()));
         } catch (IllegalArgumentException | NullPointerException | ApiException e) {
-            return null; // someone else's order and a missing order look the same
+            return null;
         }
     }
 }

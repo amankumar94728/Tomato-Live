@@ -14,7 +14,6 @@ export async function api(method, path, token, body, headers = {}) {
   return data;
 }
 
-/** Builds a DOM node. Text always goes in as text, never as HTML; `attrs` sets attributes. */
 export function el(tag, { attrs = {}, ...props } = {}, ...children) {
   const node = Object.assign(document.createElement(tag), props);
   for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
@@ -22,16 +21,13 @@ export function el(tag, { attrs = {}, ...props } = {}, ...children) {
   return node;
 }
 
-// --- browser storage (may be blocked, then the page simply forgets) ----------
-
 export const load = (key) => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
-export const save = (key, value) => { try { value == null ? localStorage.removeItem(key) : localStorage.setItem(key, JSON.stringify(value)); } catch { /* private window */ } };
+export const save = (key, value) => { try { value == null ? localStorage.removeItem(key) : localStorage.setItem(key, JSON.stringify(value)); } catch { } };
 
 let current = load('tomato.session');
 export const session = () => current;
 export const saveSession = (s) => { current = s; save('tomato.session', s); };
 
-/** An API call as the signed-in account. An expired session leads back to sign-in. */
 export async function call(method, path, body, headers) {
   try {
     return await api(method, path, current?.token, body, headers);
@@ -41,7 +37,6 @@ export async function call(method, path, body, headers) {
   }
 }
 
-/** Reads the tracking stream with fetch, so the token stays in a header. Reconnects until the order is over. */
 export async function followOrder(id, token, signal, onEvent) {
   let over = false;
   while (!over && !signal.aborted) {
@@ -62,7 +57,6 @@ export async function followOrder(id, token, signal, onEvent) {
           if (!data || signal.aborted) continue;
           const view = JSON.parse(data);
           over = ['DELIVERED', 'CANCELLED'].includes(view.status);
-          // A drawing mistake must not look like a lost connection.
           try { onEvent(view, event.match(/^event:(.*)$/m)?.[1].trim()); } catch (e) { console.error(e); }
         }
       }
@@ -72,8 +66,6 @@ export async function followOrder(id, token, signal, onEvent) {
     if (!over) await sleep(1000);
   }
 }
-
-// --- wording ----------------------------------------------------------------
 
 export const money = (n) => `₹${Number(n).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 export const STAGES = [['PLACED', 'Placed'], ['ACCEPTED', 'Cooking'], ['READY', 'Ready'], ['PICKED_UP', 'On the way'], ['DELIVERED', 'Delivered']];
@@ -87,8 +79,6 @@ export function ago(iso) {
   return min < 1 ? 'Just now' : min < 60 ? `${min} min ago` : new Date(iso).toLocaleString([], { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 }
 
-// --- small UI pieces --------------------------------------------------------
-
 export function toast(text, bad = false) {
   const box = document.getElementById('toast');
   box.textContent = text;
@@ -97,7 +87,6 @@ export function toast(text, bad = false) {
   toast.timer = setTimeout(() => { box.className = ''; }, 4500);
 }
 
-/** A button that runs an async action once at a time and reports failure. */
 export function button(label, className, action, props = {}) {
   const b = el('button', { type: 'button', className, textContent: label, ...props });
   b.onclick = async () => {
@@ -121,7 +110,6 @@ export const field = (label, input, hint) => el('label', { className: 'field' },
 export const empty = (title, text, action) => el('div', { className: 'empty' }, el('h2', { textContent: title }), el('p', { textContent: text }), action);
 export const link = (label, href, className = '') => el('a', { href, className, textContent: label });
 
-/** Runs `task` now and every `ms`, never overlapping, until the returned function is called. */
 export function every(ms, task) {
   let on = true;
   (async () => {
@@ -132,7 +120,6 @@ export function every(ms, task) {
   return () => { on = false; };
 }
 
-/** Redraws a node only when its data changed, so focus and hover survive polling. */
 export function drawWhenChanged(node, draw) {
   let last;
   return (data) => {

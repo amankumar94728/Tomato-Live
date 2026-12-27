@@ -34,7 +34,6 @@ button.small { min-height: 44px; padding: 6px 14px; font-size: 14px; }
 .foot a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }
 .foot a:hover { color: var(--ink); text-decoration: underline; }
 
-/* storefront */
 .banner { background: var(--hero); color: var(--on-hero); overflow: hidden; }
 .banner .wrap { position: relative; min-height: 460px; display: flex; align-items: center; }
 .pitch { position: relative; z-index: 1; width: min(560px, 100%); padding-block: 56px; }
@@ -74,7 +73,6 @@ button.small { min-height: 44px; padding: 6px 14px; font-size: 14px; }
 .empty h1, .empty h2 { font-size: 24px; margin: 0 0 6px; letter-spacing: -.02em; }
 .empty p { color: var(--muted); margin-bottom: 20px; }
 
-/* menu, cart, checkout */
 .menu-head { overflow: hidden; }
 .menu-head .wrap { position: relative; min-height: 210px; display: flex; align-items: center; }
 .menu-head h1 { font-size: clamp(34px, 5vw, 52px); font-weight: 800; letter-spacing: -.035em; margin: 4px 0; }
@@ -114,7 +112,6 @@ button.small { min-height: 44px; padding: 6px 14px; font-size: 14px; }
 .under-map { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-top: 12px; }
 .under-map .note { margin: 0; }
 
-/* accounts */
 .account { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .account-form { width: min(440px, 100%); margin: 0 auto; padding: 48px 24px 72px; }
 .account-form h1 { font-size: 38px; font-weight: 800; letter-spacing: -.035em; margin-bottom: 24px; }
@@ -134,7 +131,6 @@ button.small { min-height: 44px; padding: 6px 14px; font-size: 14px; }
 .segments a:hover { border-color: var(--muted); }
 .segments [aria-current] { border-color: var(--tomato); color: var(--ink); box-shadow: inset 0 0 0 1px var(--tomato); }
 
-/* orders */
 .order-list { margin-top: 16px; }
 .order-row { display: flex; align-items: center; gap: 20px; padding: 18px 0; border-bottom: 1px solid var(--line); text-decoration: none; }
 .order-row .dish { flex: none; width: 72px; }
@@ -145,7 +141,6 @@ button.small { min-height: 44px; padding: 6px 14px; font-size: 14px; }
 .badge.live { background: var(--tomato); color: var(--on-tomato); }
 .badge.delivered { background: var(--leaf); color: var(--on-leaf); }
 
-/* tracking and riding: a panel beside a full-height map */
 .split { display: grid; grid-template-columns: 420px minmax(0, 1fr); height: calc(100dvh - 65px); flex: none; }
 .panel { min-height: 0; overflow-y: auto; background: var(--surface); border-right: 1px solid var(--line); scrollbar-width: thin; }
 .split-map { min-height: 0; z-index: 0; font: inherit; background: var(--sunken); }
@@ -168,7 +163,6 @@ button.small { min-height: 44px; padding: 6px 14px; font-size: 14px; }
 .how { border: 0; padding: 0; margin: 8px 0 0; } .how legend { font-weight: 700; padding: 0; margin-bottom: 4px; }
 .how label { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 15px; } .how input { width: 18px; min-height: 18px; flex: none; accent-color: var(--tomato); }
 
-/* kitchen */
 .kitchen { padding: 28px 24px 40px; background: var(--sunken); }
 .kitchen-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 16px 48px; margin-bottom: 24px; }
 .kitchen-head h1 { font-size: 36px; font-weight: 800; letter-spacing: -.035em; margin: 0; }

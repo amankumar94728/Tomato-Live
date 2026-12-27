@@ -11,10 +11,6 @@ import java.util.List;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 
-/**
- * Finds why an order is late by comparing the time spent in each stage with its budget and
- * naming the stage that overran most. Plain rules, so ops can trust and audit every label.
- */
 @Service
 public class DelayAnalyzer {
     public enum Reason {

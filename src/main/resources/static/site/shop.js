@@ -2,9 +2,7 @@ import { api, button, call, confirmBox, distance, el, empty, field, link, load, 
 import { locate, metersBetween, pinPicker } from './map.js';
 import { coverDishes, dish } from './plates.js';
 
-const REACH = 15_000; // riders are searched for up to 15 km around the restaurant
-
-// --- cart: one restaurant at a time, kept in this browser ---------------------
+const REACH = 15_000;
 
 const listeners = [];
 export const onCart = (f) => listeners.push(f);
@@ -24,7 +22,6 @@ export const cart = {
     }
     const lines = { ...state?.lines }, qty = Math.min(20, (lines[item.id]?.qty ?? 0) + by);
     if (qty > 0) lines[item.id] = { id: item.id, name: item.name, price: Number(item.price), qty }; else delete lines[item.id];
-    // A new key for every version of the cart; retrying the same cart reuses it, so it is never ordered twice.
     put(Object.keys(lines).length ? { restaurant, lines, key: crypto.randomUUID() } : null);
   },
 };
@@ -44,8 +41,6 @@ function stepper(restaurant, item) {
   draw();
   return box;
 }
-
-// --- storefront ----------------------------------------------------------------
 
 export async function storefront(page) {
   const all = await restaurants(true), at = here();
@@ -81,8 +76,6 @@ export async function storefront(page) {
       el('a', { href: '#/signup/rider' }, dish('Hakka Noodles'), el('div', {}, el('h2', { textContent: 'You ride' }), el('p', { textContent: 'Go online when you like. The nearest order comes to you first.' }), el('span', { textContent: 'Start riding' })))));
 }
 
-// --- one restaurant --------------------------------------------------------------
-
 function cartPanel(gone) {
   const box = el('aside', { className: 'cart', attrs: { 'aria-label': 'Your cart' } });
   const draw = () => {
@@ -114,12 +107,9 @@ export async function menuPage(page, { args: [id], gone }) {
     : empty('The menu is empty', 'This restaurant has not added any dishes yet.', link('See other restaurants', '#/', 'btn'))), cartPanel(gone)));
 }
 
-// --- checkout ----------------------------------------------------------------------
-
 export function checkoutPage(page, { meta }) {
   if (cart.count() === 0) { page.append(el('div', { className: 'wrap' }, empty('Your cart is empty', 'Pick a restaurant and add a dish.', link('See restaurants', '#/', 'btn primary')))); return; }
   const { restaurant } = cart.get(), saved = here();
-  // An address in another city is no use here, so start next to the restaurant instead.
   const start = saved && metersBetween(saved, restaurant) < REACH ? saved : { lat: restaurant.lat + 0.006, lng: restaurant.lng + 0.006 };
   const mapBox = el('div', { className: 'address-map' }), far = el('p', { className: 'note', attrs: { role: 'status' } });
   const label = el('input', { name: 'address', maxLength: 300, required: true, autocomplete: 'street-address', placeholder: 'Flat 4B, Lake View Road, blue gate', value: address()?.label ?? '' });
@@ -153,12 +143,11 @@ export function checkoutPage(page, { meta }) {
       const body = { restaurant_id: restaurant.id, items: cart.lines().map((l) => ({ menu_item_id: l.id, qty: l.qty })), drop };
       const send = () => call('POST', '/api/orders', body, { 'Idempotency-Key': cart.get().key });
       const order = await send().catch((err) => {
-        if (err.code !== 'IDEMPOTENCY_KEY_REUSED') throw err; // the address changed since an attempt that got through
+        if (err.code !== 'IDEMPOTENCY_KEY_REUSED') throw err;
         put({ ...c, key: crypto.randomUUID() });
         return send();
       });
       cart.clear();
-      // If this fails the order still exists, and its page offers the payment again.
       if (meta.mock_payments_enabled) await call('POST', `/api/payments/mock/${order.id}/pay`).catch(() => {});
       location.hash = `#/order/${order.id}`;
     } catch (err) {

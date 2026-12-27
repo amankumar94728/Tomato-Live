@@ -35,17 +35,14 @@ logging.level:
   org.springframework.web.servlet.mvc.method.annotation: ERROR
 
 tomato:
-  # No defaults for secrets: the app refuses to start without them.
   jwt-secret: ${JWT_SECRET:}
   webhook-secret: ${WEBHOOK_SECRET:}
   webhook-tolerance: 5m
   token-ttl: 24h
   admin-email: ${ADMIN_EMAIL:}
   admin-password: ${ADMIN_PASSWORD:}
-  # Test hooks. Never enable on a real production deployment.
   eval-enabled: ${EVAL_ENABLED:false}
   mock-payments-enabled: ${MOCK_PAYMENTS_ENABLED:false}
-  # Sample restaurants and public demo sign-ins for the website.
   demo-data-enabled: ${DEMO_DATA_ENABLED:false}
   rate-limit-enabled: ${RATE_LIMIT_ENABLED:true}
   dispatch:

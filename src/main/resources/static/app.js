@@ -3,8 +3,6 @@ import { ICONS, addTiles, glide, icon, marker, metersBetween, stepToward, svg } 
 
 const $ = (id) => document.getElementById(id);
 
-// --- map --------------------------------------------------------------------
-
 const map = L.map('map', { zoomControl: false }).setView([12.9716, 77.5946], 13);
 L.control.zoom({ position: 'bottomright' }).addTo(map);
 addTiles(map);
@@ -13,17 +11,14 @@ const opsLayer = L.layerGroup();
 
 document.querySelectorAll('[data-icon]').forEach((n) => { n.innerHTML = svg(ICONS[n.dataset.icon], 22); });
 
-/** Fits points into the part of the map the cards do not cover. */
 function frame(points, maxZoom = 14) {
   const wide = innerWidth > 760, side = innerWidth > 1100;
   map.fitBounds(points.map((p) => [p.lat, p.lng]), { paddingTopLeft: [wide ? 450 : 50, 50], paddingBottomRight: [side ? 390 : 50, 60], maxZoom });
 }
 
-// --- delivery demo ----------------------------------------------------------
-
 const RIDER_NAMES = ['Asha', 'Ravi', 'Meena'];
-const RIDER_SPEED = 70; // metres per second: sped up so the demo takes a minute, not twenty
-let run = null; // everything about the current demo; replaced on each start
+const RIDER_SPEED = 70;
+let run = null;
 
 const STAGES = [['PLACED', 'Placed'], ['ACCEPTED', 'Cooking'], ['READY', 'Ready'], ['PICKED_UP', 'On the way'], ['DELIVERED', 'Delivered']];
 
@@ -31,7 +26,6 @@ async function start(auto) {
   $('auto').disabled = $('manual').disabled = true;
   $('start-note').textContent = 'Creating the customer, restaurant and riders…';
   try {
-    // A random neighbourhood, so two people running the demo do not share riders.
     const near = { lat: 12.9716 + (Math.random() - 0.5) * 0.12, lng: 77.5946 + (Math.random() - 0.5) * 0.12 };
     const actors = await api('POST', '/api/eval/actors', null, { riders: 3, restaurants: 1, customers: 1, near, rider_capacity: 2 });
     const restaurant = actors.restaurants[0], customer = actors.customers[0];
@@ -101,10 +95,10 @@ async function drawLog(r) {
 
 function onTrack(r, view, event) {
   r.view = view;
-  if (event === 'status' || event === 'snapshot') drawLog(r).catch(() => {}); // the next status event redraws it
+  if (event === 'status' || event === 'snapshot') drawLog(r).catch(() => {});
   const carrier = view.rider && r.riders.find((x) => x.id === view.rider.id);
   if (carrier && view.rider.lat != null) {
-    glide(carrier.marker, view.rider); // drawn from the stream, not from local state
+    glide(carrier.marker, view.rider);
     const here = [view.rider.lat, view.rider.lng], home = [view.drop.lat, view.drop.lng];
     r.route.setLatLngs(view.status === 'READY' ? [here, [view.pickup.lat, view.pickup.lng], home] : [here, home]);
   }
@@ -112,7 +106,6 @@ function onTrack(r, view, event) {
   render();
 }
 
-/** Plays the three riders' phones: ping, look for offers, ride. */
 async function tick(r) {
   for (let n = 0; run === r && r.view?.status !== 'DELIVERED' && r.view?.status !== 'CANCELLED'; n++) {
     try {
@@ -151,7 +144,6 @@ async function autoplay(r) {
 
 const move = (r, who, status) => () => api('POST', `/api/orders/${r.order.id}/status`, who.token, { status });
 
-/** The legal next steps, each belonging to one role. */
 function actions(r) {
   const v = r.view;
   if (!v) return [];
@@ -266,8 +258,6 @@ $('ask').onsubmit = (e) => {
   $('question').value = '';
 };
 document.querySelectorAll('[data-q]').forEach((b) => { b.onclick = () => ask(b.dataset.q); });
-
-// --- operations -------------------------------------------------------------
 
 let admin = session()?.role === 'ADMIN' ? session().token : null, opsTimer = null, fitted = false;
 const REASONS = {

@@ -22,7 +22,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class PaymentService {
-    /** received is always true for a 2xx: it tells the provider to stop retrying. */
     public record Receipt(boolean received, boolean duplicate, String outcome, UUID orderId) {}
     private record Seen(String payloadHash, String outcome) {}
 
@@ -42,7 +41,7 @@ public class PaymentService {
 
     @Transactional
     public Receipt handle(byte[] rawBody, String signature) {
-        verifier.verify(rawBody, signature); // before parsing: unsigned input is never interpreted
+        verifier.verify(rawBody, signature);
 
         JsonNode event;
         try {
@@ -65,7 +64,6 @@ public class PaymentService {
         }
         String hash = OrderService.sha256(new String(rawBody, StandardCharsets.UTF_8));
 
-        // The order lock makes simultaneous deliveries of the same event take turns.
         Order order = orders.lock(orderId);
         var seen = db.sql("select payload_hash, outcome from payment_events where id = ?").param(eventId).query(Seen.class).optional();
         if (seen.isPresent()) {
@@ -77,7 +75,6 @@ public class PaymentService {
 
         BigDecimal amount = amount(event.path("data").path("amount"));
         String outcome = type.equals("payment.failed") ? failed(order) : succeeded(order, amount);
-        // Different orders are not serialised by the lock above, so the primary key is the final word.
         int stored = db.sql("insert into payment_events (id, order_id, type, amount, payload_hash, outcome) values (?,?,?,?,?,?) on conflict (id) do nothing")
                 .params(eventId, orderId, type, amount, hash, outcome).update();
         if (stored == 0) throw ApiException.conflict("EVENT_ID_REUSED", "This event id was already used with a different payload");
@@ -95,7 +92,6 @@ public class PaymentService {
             orders.record(order.id(), null, "REFUND_PENDING", Actor.SYSTEM, "Payment arrived after cancellation");
             return "REFUND_PENDING";
         }
-        // The delivery promise starts when the money arrives, not when the cart was submitted.
         int prep = orderService.restaurant(order.restaurantId()).prepMinutes();
         Instant promised = Instant.now().plusSeconds(EtaService.promiseSeconds(order.pickup(), order.drop(), prep));
         db.sql("update orders set payment_status = 'PAID', paid_at = clock_timestamp(), promised_at = ?, version = version + 1 where id = ?")

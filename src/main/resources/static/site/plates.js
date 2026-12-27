@@ -1,4 +1,3 @@
-/* Dishes drawn from above, so every restaurant has a picture without uploading any. All strings here are constants. */
 const plate = (food) => `<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="62" r="56" fill="#000" opacity=".1"/><circle cx="60" cy="60" r="56" fill="#fffdf8"/><circle cx="60" cy="60" r="45" fill="#f1ece1"/>${food}</svg>`;
 const bowl = (rim, fill, food) => `<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="63" r="54" fill="#000" opacity=".1"/><circle cx="60" cy="60" r="54" fill="${rim}"/><circle cx="60" cy="60" r="45" fill="${fill}"/>${food}</svg>`;
 const ring = (n, r, draw, turn = 0) => Array.from({ length: n }, (_, i) => { const a = turn + (i * 2 * Math.PI) / n; return draw((60 + r * Math.cos(a)).toFixed(1), (60 + r * Math.sin(a)).toFixed(1), Math.round((a * 180) / Math.PI)); }).join('');
@@ -38,10 +37,8 @@ export function dish(name, className = 'dish') {
   box.innerHTML = PLATES[dishKind(name)];
   return box;
 }
-// What a kitchen is known for comes before its sides and drinks.
 const MAINS = ['pizza', 'dosa', 'biryani', 'burger', 'noodles', 'idli', 'thali', 'curry', 'rice'];
 const rank = (name) => (MAINS.indexOf(dishKind(name)) + 99) % 99;
-/** Two dishes that look different from each other, for a restaurant's cover. */
 export function coverDishes(all) {
   const names = [...all].sort((a, b) => rank(a) - rank(b));
   const first = names[0], other = names.find((n) => dishKind(n) !== dishKind(first));

@@ -2,7 +2,6 @@ package com.tomato.live;
 
 import org.springframework.boot.SpringApplication;
 
-/** Runs the whole system on this machine without Docker. Data is thrown away on exit. */
 public class LocalApp {
     public static void main(String[] args) {
         Infrastructure.start().forEach(System::setProperty);

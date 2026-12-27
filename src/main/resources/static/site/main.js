@@ -8,7 +8,6 @@ import { riderPage } from './rider.js';
 const HOME = { CUSTOMER: '#/', RESTAURANT: '#/kitchen', RIDER: '#/ride' };
 export const goHome = (role) => { if (role === 'ADMIN') location.href = 'console.html#ops'; else location.hash = HOME[role]; };
 
-/** [pattern, page, role that may see it, title] */
 const ROUTES = [
   [/^\/$/, storefront, null, 'Order food'],
   [/^\/restaurant\/([\w-]+)$/, menuPage, null, 'Menu'],
@@ -52,7 +51,7 @@ async function route() {
   const [[, view, role, title], match] = found, me = session();
   if (role && me?.role !== role) {
     if (me) { toast(`That page is for a ${role.toLowerCase()} account.`, true); goHome(me.role); return; }
-    try { sessionStorage.setItem('tomato.next', location.hash); } catch { /* only a convenience */ }
+    try { sessionStorage.setItem('tomato.next', location.hash); } catch { }
     location.replace('#/login');
     return;
   }
@@ -63,7 +62,6 @@ async function route() {
   document.getElementById('foot').hidden = ['/ride', '/kitchen'].includes(path) || path.startsWith('/order/');
   scrollTo(0, 0);
   try {
-    // A view gets a signal that fires when the visitor moves on.
     const gone = new AbortController();
     leave = () => gone.abort();
     await view(page, { args: match.slice(1), gone: gone.signal, meta: await meta() });
@@ -76,5 +74,4 @@ async function route() {
 onCart(drawNav);
 addEventListener('hashchange', () => { route(); page.focus({ preventScroll: true }); });
 route();
-// A token from before a restart may no longer belong to anyone.
 if (session() && session().role !== 'ADMIN') call('GET', '/api/me').catch((e) => { if (e.status === 404) { saveSession(null); location.hash = '#/login'; } });

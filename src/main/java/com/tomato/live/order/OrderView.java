@@ -6,7 +6,6 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
-/** Order JSON returned by the API. */
 public record OrderView(
         UUID id, OrderStatus status, BigDecimal total, String currency, PaymentStatus paymentStatus,
         UUID customerId, UUID restaurantId, UUID riderId, List<Order.Item> items,

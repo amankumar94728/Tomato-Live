@@ -15,13 +15,10 @@ import org.springframework.stereotype.Service;
 
 @Service
 public class TrackingService {
-    /** Everything needed to recompute an ETA when the rider moves, without touching the database. */
     public record Context(Order order, String riderName, List<Order> riderOrders, int prepMinutes) {}
 
     public record RiderPosition(UUID id, String name, Double lat, Double lng, Instant updatedAt, boolean online) {}
 
-    /** The full tracking state. Every SSE event carries one, so a client never has to merge partial updates.
-     *  riderId, latitude, longitude and eta (minutes) repeat the nested values for clients that want a flat payload. */
     public record View(UUID orderId, OrderStatus status, PaymentStatus paymentStatus, int version, RiderPosition rider,
                        Geo.Point pickup, Geo.Point drop, Integer etaSeconds, Integer etaMinutes, Instant etaAt,
                        Instant promisedAt, boolean late, Instant at,
@@ -55,7 +52,6 @@ public class TrackingService {
 
     public RiderLocationStore.Position position(Context context) {
         UUID rider = context.order().riderId();
-        // Once the order is over, where the rider goes next is not the customer's business.
         return rider == null || context.order().status().isFinal() ? null : locations.last(rider).orElse(null);
     }
 

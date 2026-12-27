@@ -33,7 +33,6 @@ public class WebConfig implements WebMvcConfigurer {
     @Override
     public void addArgumentResolvers(List<HandlerMethodArgumentResolver> resolvers) { resolvers.add(new ActorArgumentResolver()); }
 
-    /** Makes the OpenAPI schemas use the same snake_case names as the real JSON. */
     @Bean
     ModelResolver modelResolver(ObjectMapper mapper) { return new ModelResolver(mapper); }
 

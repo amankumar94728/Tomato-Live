@@ -18,7 +18,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-/** Runs the real SDK tool loop against a stand-in for the Claude API. */
 class ClaudeSupportTest {
     private final ObjectMapper json = new ObjectMapper();
     private final List<JsonNode> requests = new ArrayList<>();

@@ -6,7 +6,6 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
-/** One row of the orders table. */
 public record Order(
         UUID id, UUID customerId, UUID restaurantId, UUID riderId,
         OrderStatus status, PaymentStatus paymentStatus, BigDecimal total, List<Item> items,

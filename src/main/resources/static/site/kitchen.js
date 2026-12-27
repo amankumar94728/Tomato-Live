@@ -18,7 +18,7 @@ export function kitchenPage(page, { gone }) {
       PICKED_UP: () => [el('em', { textContent: 'With the rider' })],
     }[o.status]()));
   const draw = drawWhenChanged(board, ({ live }) => COLUMNS.map(([title, status, hint]) => {
-    const mine = live.filter((o) => o.status === status).reverse(); // oldest first
+    const mine = live.filter((o) => o.status === status).reverse();
     return el('section', { className: status === 'PLACED' && mine.length ? 'column hot' : 'column' }, el('h2', {}, title, el('span', { textContent: mine.length })), ...(mine.length ? mine.map(ticket) : [el('p', { className: 'muted', textContent: hint })]));
   }));
   let seen = null;

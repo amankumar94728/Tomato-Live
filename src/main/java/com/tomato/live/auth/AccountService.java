@@ -49,7 +49,6 @@ public class AccountService {
     public Actor authenticate(String email, String password) {
         var found = db.sql("select id, role, password_hash from users where email = ?").param(normal(email))
                 .query(Credentials.class).optional();
-        // Always run one hash comparison so response time does not reveal which emails exist.
         boolean ok = passwords.matches(password, found.map(Credentials::passwordHash).orElse(decoyHash));
         if (!ok || found.isEmpty()) throw ApiException.unauthorized("BAD_CREDENTIALS", "Email or password is wrong");
         return new Actor(found.get().id(), Role.valueOf(found.get().role()));

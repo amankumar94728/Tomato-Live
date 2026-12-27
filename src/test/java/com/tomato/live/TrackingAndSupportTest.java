@@ -58,12 +58,12 @@ class TrackingAndSupportTest extends ApiTest {
         assertThat(half.path("longitude").asDouble()).isEqualTo(w.lng() + 0.005);
         assertThat(half.path("eta").asInt()).isPositive().isEqualTo(half.path("eta_minutes").asInt());
         int etaHalf = half.path("eta_seconds").asInt();
-        assertThat(etaHalf).isBetween(60, 400); // 0.8 km left
+        assertThat(etaHalf).isBetween(60, 400);
         ping(rider, w.lat() + 0.0099, w.lng() + 0.0099);
         await("lower ETA", () -> events.get(events.size() - 1).data().path("eta_seconds").asInt(9999) < etaHalf / 5);
 
         status(id, rider, "DELIVERED");
-        stream.get(5, java.util.concurrent.TimeUnit.SECONDS); // the server closes the stream
+        stream.get(5, java.util.concurrent.TimeUnit.SECONDS);
         assertThat(events.get(events.size() - 1).data().path("status").asText()).isEqualTo("DELIVERED");
     }
 
@@ -109,7 +109,6 @@ class TrackingAndSupportTest extends ApiTest {
         assertThat(ops.path("by_reason").path("NO_RIDER_AVAILABLE").asInt()).isPositive();
     }
 
-    /** A result stream left open would keep its connection, and the pool would run dry after 20 calls. */
     @Test
     void dashboardPollingDoesNotLeakConnections() {
         World w = world(1, 1, 2);

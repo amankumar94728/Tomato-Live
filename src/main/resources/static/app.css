@@ -6,7 +6,6 @@ nav button, nav a { display: inline-flex; align-items: center; min-height: 44px;
 nav button:hover, nav a:hover { color: var(--ink); }
 nav [aria-pressed=true] { color: var(--ink); background: var(--sunken); }
 
-/* The map fills the page; cards float over it. */
 main { position: relative; flex: 1; min-height: 0; }
 #map { position: absolute; inset: 0; z-index: 0; background: var(--sunken); font: inherit; }
 .view { position: absolute; inset: 0; z-index: 1; padding: 16px; display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; pointer-events: none; }

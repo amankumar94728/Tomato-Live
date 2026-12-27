@@ -39,7 +39,6 @@ public class OrderRepository {
 
     public Order get(UUID id) { return find(id).orElseThrow(() -> ApiException.notFound("Order")); }
 
-    /** Takes the row lock that serialises every change to an order. Always the first lock in a transaction. */
     public Order lock(UUID id) {
         return db.sql("select * from orders where id = ? for update").param(id).query(this::map).optional()
                 .orElseThrow(() -> ApiException.notFound("Order"));
@@ -79,7 +78,6 @@ public class OrderRepository {
                 .list();
     }
 
-    /** Appends to the audit trail and announces the change once the transaction commits. */
     public void record(UUID orderId, UUID riderId, String type, Actor actor, String detail) {
         db.sql("insert into order_events (order_id, type, actor_role, actor_id, detail) values (?,?,?,?,?)")
                 .params(orderId, type, actor.role().name(), actor.id(), detail).update();

@@ -45,7 +45,7 @@ public class SecurityConfig {
     @Bean
     SecurityFilterChain api(HttpSecurity http) throws Exception {
         return http
-                .csrf(AbstractHttpConfigurer::disable) // no cookies: every call carries a bearer token
+                .csrf(AbstractHttpConfigurer::disable)
                 .cors(c -> c.configurationSource(cors()))
                 .headers(h -> h.contentSecurityPolicy(c -> c.policyDirectives("default-src 'self'; "
                         + "img-src 'self' data: https://tile.openstreetmap.org; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'")))
@@ -68,7 +68,6 @@ public class SecurityConfig {
                 .build();
     }
 
-    /** Browsers' EventSource cannot set headers, so the tracking stream alone also accepts ?access_token=. */
     private static BearerTokenResolver tokens() {
         var standard = new DefaultBearerTokenResolver();
         return request -> {
@@ -85,7 +84,7 @@ public class SecurityConfig {
 
     private static UrlBasedCorsConfigurationSource cors() {
         var config = new CorsConfiguration();
-        config.setAllowedOrigins(List.of("*")); // safe: the API never reads cookies
+        config.setAllowedOrigins(List.of("*"));
         config.setAllowedMethods(List.of("GET", "POST"));
         config.setAllowedHeaders(List.of("*"));
         var source = new UrlBasedCorsConfigurationSource();

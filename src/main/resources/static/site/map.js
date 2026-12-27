@@ -1,4 +1,3 @@
-/* Leaflet (global L) helpers shared by the website and the console. */
 import { el } from './common.js';
 
 export const svg = (body, size) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
@@ -21,7 +20,6 @@ export function makeMap(node, center, zoom = 14) {
   return map;
 }
 
-/** html must be a constant from this file. Anything from the server goes in the label, which is set as text. */
 export const icon = (kind, html = '') => L.divIcon({ className: '', html: `<div class="pin ${kind}">${html}</div>`, iconSize: [0, 0] });
 export const PINS = {
   restaurant: () => icon('place', svg(ICONS.pot, 22)),
@@ -31,7 +29,6 @@ export const PINS = {
 export const marker = (layer, p, ico, label, options = {}) => L.marker([p.lat, p.lng], { icon: ico, alt: label, ...options })
   .bindTooltip(el('span', { textContent: label }), { direction: 'top', offset: [0, -20] }).addTo(layer);
 
-/** Slides a marker to a new position. A zoom needs the jump, so the slide is dropped while one runs. */
 export function glide(m, p) {
   const map = m._map;
   if (map && !map.tomatoGlide) {
@@ -58,7 +55,6 @@ export const locate = () => new Promise((resolve, reject) => {
     () => reject(new Error('Your location is not available. Allow it in the browser, or use the map.')), { enableHighAccuracy: true, timeout: 10_000, maximumAge: 4000 });
 });
 
-/** A small map with one movable pin. Returns { get, map }. */
 export function pinPicker(node, start, kind, label, onMove = () => {}) {
   let at = { lat: start.lat, lng: start.lng };
   const map = makeMap(node, at, 14);

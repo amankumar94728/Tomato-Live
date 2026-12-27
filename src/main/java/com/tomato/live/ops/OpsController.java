@@ -24,7 +24,6 @@ import org.springframework.web.bind.annotation.RestController;
 public class OpsController {
     public record Summary(Map<String, Integer> ordersByStatus, int ridersOnline, SurgeService.Surge surge,
                           Double medianAssignSeconds, int offersLastHour, int offersMissedLastHour, Integrity integrity) {}
-    /** All zero unless something is badly wrong. */
     public record Integrity(int ordersWithTwoRiders, int ridersOverCapacity, int ridersWithWrongLoad) {}
     public record Delay(UUID orderId, OrderStatus status, DelayAnalyzer.Reason reason, long lateBySeconds, List<DelayAnalyzer.Stage> stages) {}
     public record Delays(Map<DelayAnalyzer.Reason, Integer> byReason, List<Delay> orders) {}

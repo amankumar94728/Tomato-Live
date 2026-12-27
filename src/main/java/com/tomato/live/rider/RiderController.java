@@ -27,7 +27,6 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/riders/{id}")
 @Tag(name = "Riders")
 public class RiderController {
-    // GEO sets only cover latitudes up to about 85 degrees.
     public record Ping(
             @JsonAlias("latitude") @NotNull @DecimalMin("-85") @DecimalMax("85") Double lat,
             @JsonAlias({"longitude", "lon"}) @NotNull @DecimalMin("-180") @DecimalMax("180") Double lng) {}

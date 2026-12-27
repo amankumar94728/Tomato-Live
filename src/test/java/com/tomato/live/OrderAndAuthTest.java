@@ -33,7 +33,7 @@ class OrderAndAuthTest extends ApiTest {
         var failures = List.of(
                 Map.entry(401, get("/api/orders", null)),
                 Map.entry(401, get("/api/orders", "not-a-token")),
-                Map.entry(400, post("/api/orders", customer, cart(w))), // no Idempotency-Key
+                Map.entry(400, post("/api/orders", customer, cart(w))),
                 Map.entry(400, post("/api/orders", customer, "{oops", "Idempotency-Key", "a")),
                 Map.entry(400, post("/api/orders", customer, Map.of(), "Idempotency-Key", "b")),
                 Map.entry(400, post("/api/orders", customer, Map.of("restaurant_id", w.restaurant().id(), "items", List.of(Map.of("name", "Dosa", "qty", -1))), "Idempotency-Key", "c")),

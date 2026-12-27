@@ -22,7 +22,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
-/** Lets Claude choose the tools and phrase the answer. Returns empty on any failure so the caller can fall back. */
 @Component
 class ClaudeSupport {
     private static final Logger log = LoggerFactory.getLogger(ClaudeSupport.class);
@@ -88,7 +87,6 @@ class ClaudeSupport {
                     .maxTokens(4000L)
                     .system(SYSTEM)
                     .outputConfig(BetaOutputConfig.builder().effort(BetaOutputConfig.Effort.LOW).build())
-                    // If a safety classifier declines, the API retries on a suitable model by itself.
                     .addBeta(AnthropicBeta.SERVER_SIDE_FALLBACK_2026_07_01)
                     .fallbacksDefault()
                     .addTool(BetaRunnableTool.of(ListMyOrders.class, in -> json(tools.listOrders(in.limit))))
@@ -104,7 +102,7 @@ class ClaudeSupport {
             if (last == null || !last.stopReason().equals(Optional.of(BetaStopReason.END_TURN))) return Optional.empty();
             String text = last.content().stream().flatMap(b -> b.text().stream()).map(t -> t.text()).collect(Collectors.joining()).trim();
             return text.isEmpty() ? Optional.empty() : Optional.of(text);
-        } catch (RuntimeException e) { // API errors, timeouts, malformed tool input: the customer still gets an answer
+        } catch (RuntimeException e) {
             log.warn("Claude unavailable, answering from rules: {}", e.getMessage());
             return Optional.empty();
         }

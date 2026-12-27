@@ -9,7 +9,6 @@ import java.util.UUID;
 import java.util.stream.StreamSupport;
 import org.junit.jupiter.api.Test;
 
-/** The endpoints the website needs on top of the required contract. */
 class StorefrontTest extends ApiTest {
     private List<String> listed() {
         return StreamSupport.stream(get("/api/restaurants", null).body().spliterator(), false).map(r -> r.path("id").asText()).toList();

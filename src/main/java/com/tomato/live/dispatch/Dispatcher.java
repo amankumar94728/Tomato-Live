@@ -23,7 +23,6 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
-/** Handles one queue job per call: finds a rider for a READY order, or moves a timed-out offer on. */
 @Service
 public class Dispatcher {
     private static final Logger log = LoggerFactory.getLogger(Dispatcher.class);
@@ -56,7 +55,6 @@ public class Dispatcher {
         this.config = props.dispatch();
     }
 
-    /** Returns false when no job was due. */
     public boolean processNext() {
         UUID[] claimed = new UUID[1];
         try {
@@ -69,7 +67,6 @@ public class Dispatcher {
             }));
         } catch (RuntimeException e) {
             if (claimed[0] == null) throw e;
-            // Everything rolled back. Push the job back so one bad order cannot block the rest.
             log.error("Dispatch failed for order {}, will retry", claimed[0], e);
             tx.executeWithoutResult(t -> queue.retryIn(claimed[0], Duration.ofSeconds(2)));
             return true;
@@ -79,14 +76,13 @@ public class Dispatcher {
     private void process(DispatchQueue.Job job) {
         Order order = orders.lock(job.orderId());
         if (order.status() != OrderStatus.READY || order.riderId() != null) {
-            queue.done(order.id()); // assigned or cancelled meanwhile
+            queue.done(order.id());
             return;
         }
         var open = db.sql("select id, order_id, rider_id, status, expires_at <= clock_timestamp() as expired from offers where order_id = ? and status = 'PENDING'")
                 .param(order.id()).query(OfferService.Offer.class).optional();
         if (open.isPresent()) {
             if (open.get().expired()) {
-                // Release now, re-offer in the next transaction: holding two rider rows at once could deadlock.
                 offers.close(open.get(), "EXPIRED", Actor.SYSTEM);
                 queue.runNow(order.id());
             } else {
@@ -99,7 +95,6 @@ public class Dispatcher {
 
     private boolean offerToBest(Order order, int attempts) {
         for (Candidate c : rank(order, attempts)) {
-            // The decisive step: reserve a slot only if one is still free. Parallel workers queue on this row.
             int reserved = db.sql("update riders set reserved = reserved + 1 where id = ? and active_load + reserved < capacity").param(c.riderId()).update();
             if (reserved == 0) continue;
             UUID offerId = UUID.randomUUID();
@@ -125,7 +120,6 @@ public class Dispatcher {
         int slotsInBase = nearby.stream().filter(n -> n.meters() <= config.baseRadiusMeters() && free.containsKey(n.riderId()))
                 .mapToInt(n -> free.get(n.riderId()).free()).sum();
         var level = SurgeService.assess(surge.waitingNear(order.pickup(), config.baseRadiusMeters()), slotsInBase).level();
-        // The circle grows with demand and with every failed search.
         double radius = Math.min(config.maxRadiusMeters(), config.baseRadiusMeters() * level.radiusFactor * (1 + attempts * 0.5));
 
         Set<UUID> tried = new HashSet<>();
@@ -143,12 +137,10 @@ public class Dispatcher {
             boolean batch = batchable.contains(n.riderId());
             out.add(new Candidate(n.riderId(), n.meters(), n.meters() * (batch ? level.batchFactor : 1), batch, tried.contains(n.riderId())));
         }
-        // Riders who already passed on this order come last, whatever their distance.
         out.sort(Comparator.comparing(Candidate::triedBefore).thenComparingDouble(Candidate::cost));
         return out;
     }
 
-    /** Riders still waiting at the same restaurant for an order going the same way. */
     private Set<UUID> batchable(Order order, Map<UUID, Slots> free) {
         List<UUID> loaded = free.values().stream().filter(s -> s.activeLoad() > 0).map(Slots::id).toList();
         if (loaded.isEmpty()) return Set.of();

@@ -6,9 +6,7 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** Last line of defence: rejects generated text that states something the tools did not say. */
 final class GroundingCheck {
-    /** Phrases that claim something has already happened, with the statuses in which that is true. */
     private static final Map<Pattern, Set<OrderStatus>> CLAIMS = Map.of(
             claim("(?:has|have|was|were|is|been|already) (?:been |already |successfully )*(?:delivered|dropped off)"), Set.of(OrderStatus.DELIVERED),
             claim("(?:has|have|was|were|is|been|already) (?:been |already )*cancell?ed"), Set.of(OrderStatus.CANCELLED),
@@ -20,7 +18,7 @@ final class GroundingCheck {
     private GroundingCheck() {}
 
     static boolean passes(String text, SupportTools tools) {
-        if (tools.calls.isEmpty()) return false; // answered without looking anything up
+        if (tools.calls.isEmpty()) return false;
         var facts = tools.facts;
         for (var claim : CLAIMS.entrySet()) {
             if (claim.getKey().matcher(text).find() && (facts == null || !claim.getValue().contains(facts.status()))) return false;

@@ -79,7 +79,6 @@ export async function riderPage(page, { gone, meta }) {
   }
 
   let ticking = null;
-  /** The timer and the online button share one run, so a position is never sent twice at once. */
   const tick = () => (ticking ??= step().finally(() => { ticking = null; }));
   async function step() {
     if (gone.aborted) return;
@@ -89,7 +88,6 @@ export async function riderPage(page, { gone, meta }) {
       if (simulate && stop) pos = stepToward(pos, stop.at, 60);
       if (Date.now() - pinged > (simulate && stop ? 900 : 4900)) {
         if (!simulate) pos = await locate().catch((e) => { lost = e; return pos; });
-        // Without a fix nothing is sent: an old position must not pass for a live one.
         if (!lost) await call('POST', `${base}/location`, pos);
         pinged = Date.now();
       }

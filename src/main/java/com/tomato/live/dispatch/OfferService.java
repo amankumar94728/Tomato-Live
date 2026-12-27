@@ -15,7 +15,6 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
-/** The rider's side of dispatch. Lock order is always order row first, then one rider row. */
 @Service
 public class OfferService {
     public record OfferView(UUID offerId, UUID orderId, Instant expiresAt, int distanceMeters, boolean batched, Geo.Point pickup, Geo.Point drop) {}
@@ -42,25 +41,19 @@ public class OfferService {
                 .param(riderId).query(OfferService::view).list();
     }
 
-    /**
-     * An accept wins only if, while holding the order lock, the offer is still pending, still inside
-     * its window by the database clock, and the order is READY with no rider.
-     */
     public Accepted accept(Actor rider, UUID offerId) {
         return tx.execute(t -> {
             Order order = orders.lock(find(offerId, rider.id()).orderId());
-            Offer offer = find(offerId, rider.id()); // re-read under the lock
+            Offer offer = find(offerId, rider.id());
             if (offer.status().equals("ACCEPTED")) return new Accepted(offerId, order.id(), rider.id(), "ACCEPTED", order.status());
             requireOpen(offer);
             if (order.status() != OrderStatus.READY || order.riderId() != null) {
                 throw ApiException.conflict("ORDER_UNAVAILABLE", "This order is no longer available");
             }
-            // Conditional on its own as well: assigns only while the order is still READY and has no rider.
             int assigned = db.sql("update orders set rider_id = ?, assigned_at = clock_timestamp(), version = version + 1 where id = ? and status = 'READY' and rider_id is null")
                     .params(rider.id(), order.id()).update();
             if (assigned != 1) throw ApiException.conflict("ORDER_UNAVAILABLE", "This order is no longer available");
             db.sql("update offers set status = 'ACCEPTED', responded_at = clock_timestamp() where id = ?").param(offerId).update();
-            // The slot was reserved when the offer was made, so accepting can never exceed capacity.
             db.sql("update riders set reserved = reserved - 1, active_load = active_load + 1 where id = ?").param(rider.id()).update();
             orders.record(order.id(), rider.id(), "ASSIGNED", rider, null);
             return new Accepted(offerId, order.id(), rider.id(), "ACCEPTED", order.status());
@@ -76,11 +69,9 @@ public class OfferService {
             close(offer, "REJECTED", rider);
             return order.id();
         });
-        // Separate transaction: the worker locks job then order, so touching the job while holding the order could deadlock.
         queue.runNow(orderId);
     }
 
-    /** Ends a pending offer and gives the reserved slot back. The caller holds the order lock. */
     void close(Offer offer, String status, Actor by) {
         db.sql("update offers set status = ?, responded_at = clock_timestamp() where id = ? and status = 'PENDING'").params(status, offer.id()).update();
         db.sql("update riders set reserved = reserved - 1 where id = ?").param(offer.riderId()).update();
@@ -88,7 +79,6 @@ public class OfferService {
     }
 
     private Offer find(UUID offerId, UUID riderId) {
-        // Another rider's offer looks exactly like one that does not exist.
         return db.sql("select id, order_id, rider_id, status, expires_at <= clock_timestamp() as expired from offers where id = ? and rider_id = ?")
                 .params(offerId, riderId).query(Offer.class).optional().orElseThrow(() -> ApiException.notFound("Offer"));
     }

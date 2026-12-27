@@ -54,7 +54,7 @@ public record CreateOrderRequest(
 
         private static Double number(JsonNode node, String... names) {
             for (String name : names) if (node.path(name).isNumber()) return node.get(name).asDouble();
-            return null; // reported by @NotNull
+            return null;
         }
     }
 }

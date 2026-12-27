@@ -14,7 +14,7 @@ async function enter(s) {
   saveSession({ ...s, name: me.name, lat: me.lat, lng: me.lng });
   toast(`Welcome, ${me.name}`);
   let next = null;
-  try { next = sessionStorage.getItem('tomato.next'); sessionStorage.removeItem('tomato.next'); } catch { /* only a convenience */ }
+  try { next = sessionStorage.getItem('tomato.next'); sessionStorage.removeItem('tomato.next'); } catch { }
   if (next && s.role === 'CUSTOMER') location.hash = next; else goHome(s.role);
 }
 export const signIn = (email, password) => api('POST', '/api/auth/login', null, { email, password });

@@ -26,13 +26,12 @@ class DispatchRaceTest extends ApiTest {
         World w = world(3, 1, 2);
         ping(w.rider(0), w.lat() + 0.02, w.lng());
         ping(w.rider(1), w.lat() + 0.005, w.lng());
-        ping(w.rider(2), w.lat() + 3, w.lng()); // far outside the radius
+        ping(w.rider(2), w.lat() + 3, w.lng());
         String order = ready(w, 0);
         var first = awaitOffer(w.rider(1));
         assertThat(first.path("order_id").asText()).isEqualTo(order);
         assertThat(offers(w.rider(0))).isEmpty();
 
-        // Rider 1 stays silent, so after the window the offer moves on.
         assertThat(awaitOffer(w.rider(0)).path("order_id").asText()).isEqualTo(order);
         var late = accept(w.rider(1), first.path("offer_id").asText());
         assertThat(late.status()).isEqualTo(409);
@@ -76,11 +75,10 @@ class DispatchRaceTest extends ApiTest {
         for (int i = 0; i < 5; i++) ready(w, 0);
         await("both slots offered", () -> offers(w.rider(0)).size() == 2);
         for (var o : offers(w.rider(0))) assertThat(accept(w.rider(0), o.path("offer_id").asText()).status()).isEqualTo(200);
-        Thread.sleep(1500); // several dispatch rounds for the three orders left over
+        Thread.sleep(1500);
         assertThat(offers(w.rider(0))).isEmpty();
     }
 
-    /** 40 riders race for 60 orders while others decline, stay silent, or try to steal offers. */
     @Test
     void raceKeepsEveryOrderSingleAndEveryRiderWithinCapacity() throws Exception {
         int riders = 40, orderCount = 60;
@@ -132,9 +130,8 @@ class DispatchRaceTest extends ApiTest {
         var here = new Geo.Point(w.lat(), w.lng());
         assertThat(locations.nearest(here, 1000, 10)).hasSize(1);
 
-        // Pretend the last ping was 61 seconds ago.
         redis.opsForZSet().add("riders:seen", rider.id(), System.currentTimeMillis() - 61_000);
-        assertThat(locations.nearest(here, 1000, 10)).isEmpty(); // even before the sweeper runs
+        assertThat(locations.nearest(here, 1000, 10)).isEmpty();
         ReflectionTestUtils.invokeMethod(locations, "sweepSilentRiders");
         assertThat(redis.opsForZSet().score("riders:geo", rider.id())).isNull();
         assertThat(redis.opsForZSet().score("riders:seen", rider.id())).isNull();
@@ -149,7 +146,7 @@ class DispatchRaceTest extends ApiTest {
         ping(w.rider(0), w.lat() + 0.0035, w.lng());
         ready(w, 0);
         accept(w.rider(0), awaitOffer(w.rider(0)).path("offer_id").asText());
-        ping(w.rider(1), w.lat() + 0.0025, w.lng()); // slightly closer, but empty
+        ping(w.rider(1), w.lat() + 0.0025, w.lng());
         ready(w, 0);
         assertThat(awaitOffer(w.rider(0)).path("batched").asBoolean()).isTrue();
     }

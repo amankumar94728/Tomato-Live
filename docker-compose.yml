@@ -1,4 +1,3 @@
-# Local use only: the secrets below are public.
 services:
   app:
     build: .

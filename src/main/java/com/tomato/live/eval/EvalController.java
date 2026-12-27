@@ -25,7 +25,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Test hook: creates ready-to-use actors with tokens. Answers 404 unless EVAL_ENABLED=true. */
 @RestController
 @Tag(name = "Test hooks")
 public class EvalController {

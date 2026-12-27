@@ -4,15 +4,12 @@ import com.tomato.live.common.Geo;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
-/** Compares unassigned READY orders around a pickup with the free rider slots around it. */
 @Component
 public class SurgeService {
     public enum Level {
         NORMAL(1.0, 0.6), BUSY(1.5, 0.45), SURGE(2.0, 0.3);
 
-        /** How much further to look for riders. */
         public final double radiusFactor;
-        /** Distance multiplier for riders who can batch; lower means batching is preferred more strongly. */
         public final double batchFactor;
 
         Level(double radiusFactor, double batchFactor) {

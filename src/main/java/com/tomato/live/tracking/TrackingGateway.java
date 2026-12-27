@@ -30,17 +30,12 @@ import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
-/**
- * Pushes tracking updates over SSE. Changes travel through Redis pub/sub, so it does not matter which
- * instance took the rider's ping and which one holds the customer's connection.
- */
 @Component
 public class TrackingGateway {
     private static final Logger log = LoggerFactory.getLogger(TrackingGateway.class);
     static final String ORDER_CHANNEL = "tomato:order-changed";
     private static final int MAX_STREAMS_PER_ORDER = 20;
 
-    /** All local viewers of one order. Its monitor keeps the events of that order in sequence. */
     private static final class Tracker {
         final List<SseEmitter> viewers = new CopyOnWriteArrayList<>();
         TrackingService.Context context;
@@ -60,7 +55,7 @@ public class TrackingGateway {
     }
 
     public SseEmitter subscribe(UUID orderId) {
-        SseEmitter emitter = new SseEmitter(0L); // no timeout: the periodic event finds dead connections
+        SseEmitter emitter = new SseEmitter(0L);
         Tracker tracker = trackers.compute(orderId, (id, existing) -> {
             Tracker t = existing == null ? new Tracker() : existing;
             if (t.viewers.size() >= MAX_STREAMS_PER_ORDER) {
@@ -73,7 +68,6 @@ public class TrackingGateway {
         emitter.onCompletion(leave);
         emitter.onTimeout(leave);
         emitter.onError(e -> leave.run());
-        // Registered before reading, so a change that lands in between is still delivered afterwards.
         refresh(orderId, tracker, "snapshot", List.of(emitter));
         return emitter;
     }
@@ -85,7 +79,6 @@ public class TrackingGateway {
         });
     }
 
-    /** Reloads the order from the database and sends it. */
     private void refresh(UUID orderId, Tracker tracker, String event, List<SseEmitter> to) {
         synchronized (tracker) {
             tracker.context = tracking.context(orderId);
@@ -101,13 +94,11 @@ public class TrackingGateway {
         for (SseEmitter emitter : to) {
             try {
                 emitter.send(SseEmitter.event().name(event).id(view.version() + "-" + view.at().toEpochMilli()).data(view, MediaType.APPLICATION_JSON));
-            } catch (IOException | IllegalStateException e) { // viewer has gone
+            } catch (IOException | IllegalStateException e) {
                 leave(orderId, emitter);
             }
         }
     }
-
-    // --- publishing -------------------------------------------------------
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     void publish(OrderChanged change) {
@@ -118,13 +109,10 @@ public class TrackingGateway {
         }
     }
 
-    // --- receiving --------------------------------------------------------
-
     void onOrderChanged(String message) {
         String[] parts = message.split(",", -1);
         UUID changed = UUID.fromString(parts[0]);
         refreshLater(changed, "status");
-        // A change to one order of a batch shifts the ETA of the rider's other orders.
         if (!parts[1].isEmpty()) {
             for (UUID other : ordersByRider.getOrDefault(UUID.fromString(parts[1]), Set.of())) {
                 if (!other.equals(changed)) refreshLater(other, "eta");
@@ -158,7 +146,6 @@ public class TrackingGateway {
         ordersByRider.computeIfPresent(rider, (r, ids) -> ids.isEmpty() ? null : ids);
     }
 
-    /** Keeps ETAs moving between pings, detects closed connections, and repairs any missed pub/sub message. */
     @Scheduled(fixedRate = 10_000)
     void periodicRefresh() { trackers.keySet().forEach(id -> refreshLater(id, "eta")); }
 
@@ -184,7 +171,6 @@ public class TrackingGateway {
         RedisMessageListenerContainer trackingSubscriptions(RedisConnectionFactory connections, TrackingGateway gateway) {
             var container = new RedisMessageListenerContainer();
             container.setConnectionFactory(connections);
-            // One thread per channel keeps a rider's pings in order.
             container.setTaskExecutor(Executors.newFixedThreadPool(2, r -> new Thread(r, "tracking-sub")));
             container.addMessageListener((m, p) -> gateway.onOrderChanged(new String(m.getBody())), new ChannelTopic(ORDER_CHANNEL));
             container.addMessageListener((m, p) -> gateway.onRiderMoved(new String(m.getBody())), new ChannelTopic(RiderLocationStore.CHANNEL));

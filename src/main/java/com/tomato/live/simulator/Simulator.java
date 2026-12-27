@@ -25,14 +25,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 
-/**
- * Drives a running server over HTTP: moving riders accept, collect and deliver a stream of orders.
- * It judges the server only by its answers: which rider got a 200 for which order, and how many
- * orders each rider was holding at once. Exits with status 1 if any rule was broken.
- *
- * Options: --url (several instances: comma-separated, requests are spread at random), --orders 200, --riders 100, --seconds 30 (time over which orders arrive),
- * --speed 400 (rider metres per second, faster than life so a run stays short), --capacity 2, --lat, --lng
- */
 public final class Simulator {
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
@@ -74,7 +66,7 @@ public final class Simulator {
         System.out.printf("Simulating %d orders over %d s with %d riders (capacity %d) against %s%n", orderCount, seconds, riderCount, capacity, String.join(" and ", urls));
         List<JsonNode> restaurants = new ArrayList<>(), customers = new ArrayList<>();
         JsonNode riders = actors(riderCount, 1, 1, center).path("riders");
-        for (int i = 0; i < 8; i++) { // spread eight kitchens over the city
+        for (int i = 0; i < 8; i++) {
             JsonNode a = actors(0, 1, 3, around(center, 2500));
             restaurants.add(a.path("restaurants").get(0));
             a.path("customers").forEach(customers::add);
@@ -128,7 +120,6 @@ public final class Simulator {
         return ok;
     }
 
-    /** The life of an order until the food is ready. */
     private void cook(JsonNode restaurant, JsonNode customer, boolean track) {
         try {
             var home = around(new Geo.Point(restaurant.path("lat").asDouble(), restaurant.path("lng").asDouble()), 2500);
@@ -158,7 +149,7 @@ public final class Simulator {
         for (int tick = 0; running; tick++) {
             long began = System.currentTimeMillis();
             try {
-                if (tick % 5 == 0) { // a ping every 5 seconds, like the real app
+                if (tick % 5 == 0) {
                     expect(call("POST", me + "/location", self, Map.of("lat", at.lat(), "lng", at.lng())), 200);
                     pings.incrementAndGet();
                 }
@@ -196,7 +187,6 @@ public final class Simulator {
             declined.incrementAndGet();
             return;
         }
-        // Another rider tries to take the same offer at the same moment. It must never work.
         var theft = HTTP.sendAsync(request("POST", "/api/riders/" + rival.path("id").asText() + "/offers/" + offerId + "/accept", rival, Map.of()), HttpResponse.BodyHandlers.discarding());
         Reply reply = call("POST", mine + "/accept", self, Map.of());
         if (theft.get(20, TimeUnit.SECONDS).statusCode() == 200) {

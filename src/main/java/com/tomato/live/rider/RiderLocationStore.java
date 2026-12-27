@@ -17,13 +17,6 @@ import org.springframework.data.redis.core.script.RedisScript;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-/**
- * Live rider positions, held only in Redis. Postgres never sees a ping.
- *
- * riders:geo   GEO set    where each online rider is (one entry per rider, overwritten in place)
- * riders:seen  sorted set when each rider last pinged, by the Redis clock
- * rider:last:* string     last known position, kept for an hour so tracking can show a stale marker
- */
 @Component
 public class RiderLocationStore {
     private static final Logger log = LoggerFactory.getLogger(RiderLocationStore.class);
@@ -37,7 +30,6 @@ public class RiderLocationStore {
         public Geo.Point point() { return new Geo.Point(lat, lng); }
     }
 
-    /** One round trip per ping: update position, mark as seen, publish to the tracking gateways. */
     private static final RedisScript<Long> PING = RedisScript.of("""
             local t = redis.call('TIME')
             local now = t[1] * 1000 + math.floor(t[2] / 1000)
@@ -48,7 +40,6 @@ public class RiderLocationStore {
             redis.call('PUBLISH', ARGV[4], ARGV[3] .. ',' .. value)
             return 1""", Long.class);
 
-    /** Nearest first, ignoring anyone silent for too long even if the sweeper has not removed them yet. */
     @SuppressWarnings("rawtypes")
     private static final RedisScript<List> NEAREST = RedisScript.of("""
             local t = redis.call('TIME')
@@ -123,7 +114,6 @@ public class RiderLocationStore {
                 System.currentTimeMillis() - at < offlineAfterMs);
     }
 
-    /** Decodes a message from {@link #CHANNEL}. */
     public Map.Entry<UUID, Position> decode(String message) {
         String[] parts = message.split(",");
         return Map.entry(UUID.fromString(parts[0]), parse(parts, 1));

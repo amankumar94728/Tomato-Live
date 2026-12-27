@@ -2,7 +2,6 @@ package com.tomato.live.common;
 
 import org.springframework.http.HttpStatus;
 
-/** Every expected failure in the API. Rendered by {@link ErrorHandler} in one format. */
 public class ApiException extends RuntimeException {
     private final HttpStatus status;
     private final String code;

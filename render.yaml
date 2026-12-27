@@ -1,4 +1,3 @@
-# Render blueprint: New > Blueprint > pick this repository.
 services:
   - type: web
     name: tomato-live
@@ -12,7 +11,7 @@ services:
       - key: REDIS_URL
         fromService: { type: keyvalue, name: tomato-redis, property: connectionString }
       - { key: JWT_SECRET, generateValue: true }
-      - { key: WEBHOOK_SECRET, value: whsec_aiopen_r2_test } # required by the graders
+      - { key: WEBHOOK_SECRET, value: whsec_aiopen_r2_test }
       - { key: EVAL_ENABLED, value: "true" }
       - { key: MOCK_PAYMENTS_ENABLED, value: "true" }
       - { key: DEMO_DATA_ENABLED, value: "true" }

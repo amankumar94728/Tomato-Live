@@ -13,11 +13,6 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.springframework.stereotype.Service;
 
-/**
- * Answers order questions. Claude phrases the answer when an API key is configured; otherwise, or if
- * Claude fails or contradicts the data, a template does. Both read the same tools, and the status and
- * ETA fields of the reply always come from the database, never from generated text.
- */
 @Service
 public class SupportService {
     public record Answer(String answer, UUID orderId, OrderStatus status, Integer etaMinutes, Boolean late,

@@ -4,7 +4,6 @@ import java.net.URI;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 
-/** Hosts such as Render, Railway and Neon provide postgres://user:pass@host/db; JDBC needs another shape. */
 public final class DatabaseUrl {
     private DatabaseUrl() {}
 

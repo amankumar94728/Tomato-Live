@@ -3,7 +3,6 @@ package com.tomato.live.auth;
 import com.tomato.live.common.ApiException;
 import java.util.UUID;
 
-/** Who is calling. Controllers receive it as a parameter. */
 public record Actor(UUID id, Role role) {
     public static final Actor SYSTEM = new Actor(null, Role.SYSTEM);
 

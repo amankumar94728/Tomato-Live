@@ -25,7 +25,6 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
-/** Black-box base: every test talks to the running server over HTTP, as the graders do. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = {"tomato.dispatch.offer-ttl=2s", "tomato.dispatch.retry-cooldown=1s", "tomato.rate-limit-enabled=true", "tomato.ai.api-key="})
 abstract class ApiTest {
@@ -53,7 +52,6 @@ abstract class ApiTest {
         private Party party(String kind, int i) { return new Party(json.path(kind).get(i).path("id").asText(), json.path(kind).get(i).path("token").asText()); }
     }
 
-    /** Each world is 100+ km from the others, so one test's riders are never offered another's orders. */
     World world(int riders, int customers, int capacity) {
         double lat = -60 + AREA.incrementAndGet(), lng = 77.6;
         Res r = post("/api/eval/actors", null, Map.of("riders", riders, "restaurants", 1, "customers", customers,
@@ -122,7 +120,6 @@ abstract class ApiTest {
 
     Res status(String orderId, Party who, String status) { return post("/api/orders/" + orderId + "/status", who.token(), Map.of("status", status)); }
 
-    /** Places, pays, accepts and cooks an order. */
     String ready(World w, int customer) {
         JsonNode order = place(w, customer);
         String id = order.path("id").asText();

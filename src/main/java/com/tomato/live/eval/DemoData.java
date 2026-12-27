@@ -12,14 +12,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * Sample restaurants and public sign-ins, so the website is usable straight after a deploy.
- * Only with DEMO_DATA_ENABLED=true. They live in Mysuru, far outside the dispatch radius of the
- * Bengaluru coordinates used elsewhere, so a visitor trying the rider app never gets a test's offers.
- */
 @Component
 public class DemoData {
-    private static final String PASSWORD = "tomato-demo"; // public on purpose; there is no demo admin
+    private static final String PASSWORD = "tomato-demo";
     private static final double LAT = 12.3052, LNG = 76.6552;
 
     private record Kitchen(String name, double north, double east, int prepMinutes, Map<String, String> menu) {}
@@ -59,7 +54,6 @@ public class DemoData {
         }
     }
 
-    /** Null when the account already exists, so restarts and parallel instances change nothing. */
     private UUID user(String mailbox, String role, String name, String hash, double lat, double lng) {
         UUID id = UUID.randomUUID();
         int added = db.sql("insert into users (id, role, name, email, password_hash, lat, lng) values (?,?,?,?,?,?,?) on conflict (email) do nothing")

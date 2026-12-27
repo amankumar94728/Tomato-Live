@@ -26,7 +26,6 @@ public class OrderService {
     public record Restaurant(UUID id, String name, double lat, double lng, int prepMinutes) {}
     public record MenuItem(UUID id, String name, BigDecimal price) {}
 
-    /** One card on the storefront. */
     public record Listing(UUID id, String name, double lat, double lng, int prepMinutes, BigDecimal fromPrice, List<String> dishes, boolean demo) {}
 
     private static final BigDecimal EVAL_FLAT_PRICE = new BigDecimal("100.00");
@@ -46,7 +45,6 @@ public class OrderService {
                 .query(Restaurant.class).optional().orElseThrow(() -> ApiException.notFound("Restaurant"));
     }
 
-    /** Restaurants with a menu and a real account. Actors made by the test hooks have no email and stay hidden. */
     public List<Listing> listings() {
         return db.sql("""
                 select r.id, r.name, r.lat, r.lng, r.prep_minutes, min(m.price) as from_price,
@@ -63,10 +61,6 @@ public class OrderService {
                 .query(MenuItem.class).list();
     }
 
-    /**
-     * Idempotent: the unique (customer_id, idempotency_key) constraint decides which of several
-     * simultaneous requests creates the order. The others read back the same order.
-     */
     @Transactional
     public Created create(Actor customer, String key, CreateOrderRequest request) {
         String hash = sha256(orders.json(request));
@@ -113,7 +107,6 @@ public class OrderService {
             if (onMenu.isPresent()) {
                 priced.add(new Order.Item(onMenu.get().id(), onMenu.get().name(), item.qty(), onMenu.get().price()));
             } else if (props.evalEnabled() && item.name() != null && !item.name().isBlank()) {
-                // Automated tests cannot know the menu in advance. Off in production: clients never set prices there.
                 priced.add(new Order.Item(null, item.name(), item.qty(), item.price() == null ? EVAL_FLAT_PRICE : item.price()));
             } else {
                 throw ApiException.unprocessable("ITEM_NOT_ON_MENU", "Item is not on this restaurant's menu: "
@@ -150,7 +143,6 @@ public class OrderService {
         db.sql("update orders set status = ?, version = version + 1, " + timestampColumn(next) + " = clock_timestamp() where id = ?")
                 .params(next.name(), orderId).update();
         switch (next) {
-            // Same transaction as the status change, so a READY order can never miss the queue.
             case READY -> db.sql("insert into dispatch_jobs (order_id) values (?)").param(orderId).update();
             case DELIVERED -> freeRider(order.riderId());
             case CANCELLED -> cancel(order);
@@ -160,7 +152,6 @@ public class OrderService {
         return orders.get(orderId);
     }
 
-    /** The dispatch job is left alone: the worker drops it when it sees the order is no longer READY. */
     private void cancel(Order order) {
         if (order.riderId() != null) freeRider(order.riderId());
         db.sql("update offers set status = 'CANCELLED', responded_at = clock_timestamp() where order_id = ? and status = 'PENDING' returning rider_id")
@@ -207,7 +198,6 @@ public class OrderService {
                 .params(UUID.randomUUID(), actor.id(), name.trim(), price).query(MenuItem.class).single();
     }
 
-    /** Past orders keep their own copy of the item, so removing it from the menu does not change them. */
     @Transactional
     public void removeMenuItem(Actor actor, UUID itemId) {
         actor.require(Role.RESTAURANT);

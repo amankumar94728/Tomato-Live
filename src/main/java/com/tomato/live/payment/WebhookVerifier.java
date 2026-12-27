@@ -13,7 +13,6 @@ import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import org.springframework.stereotype.Component;
 
-/** Checks "X-Signature: t=unix-seconds,v1=hex(HMAC-SHA256(secret, t + '.' + raw body))". */
 @Component
 public class WebhookVerifier {
     private final TomatoProperties props;
@@ -37,7 +36,6 @@ public class WebhookVerifier {
         for (String signature : signatures) genuine |= MessageDigest.isEqual(expected, unhex(signature));
         if (!genuine) throw invalid("Signature does not match");
 
-        // Checked after the signature: only then is the timestamp itself trustworthy.
         long age = Math.abs(Instant.now().getEpochSecond() - Long.parseLong(timestamp));
         if (age > props.webhookTolerance().toSeconds()) {
             throw ApiException.unauthorized("STALE_SIGNATURE", "Signature timestamp is outside the allowed window");

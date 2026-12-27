@@ -63,13 +63,12 @@ public class ErrorHandler {
         return body(HttpStatus.BAD_REQUEST, "INVALID_PARAMETER", "Parameter " + e.getName() + " is not valid", List.of());
     }
 
-    /** The client closed an SSE stream; there is nobody left to answer. */
     @ExceptionHandler(AsyncRequestNotUsableException.class)
     void clientGone() {}
 
     @ExceptionHandler(Exception.class)
     ResponseEntity<ApiError> other(Exception e) {
-        if (e instanceof ErrorResponse known) { // Spring's own 404 / 405 / 415 and similar
+        if (e instanceof ErrorResponse known) {
             HttpStatus status = HttpStatus.valueOf(known.getStatusCode().value());
             return body(status, status.name(), status.getReasonPhrase(), List.of());
         }
@@ -78,7 +77,6 @@ public class ErrorHandler {
     }
 
     private static ResponseEntity<ApiError> body(HttpStatusCode status, String code, String message, List<ApiError.Detail> details) {
-        // The explicit content type matters for SSE requests, which only accept text/event-stream.
         return ResponseEntity.status(status).contentType(MediaType.APPLICATION_JSON).body(ApiError.of(code, message, details));
     }
 
